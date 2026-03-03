@@ -1,0 +1,38 @@
+stages:
+  - init
+  - format
+  - test
+
+.elixir_default: &elixir_default
+  tags:
+    - docker-amd64
+  image: hexpm/elixir:1.18.4-erlang-28.0.1-alpine-3.22.1
+  before_script:
+    - apk update && apk upgrade --no-cache && apk add --no-cache git build-base
+    - mix local.hex --force
+    - mix local.rebar --force
+
+compile:
+  <<: *elixir_default
+  stage: init
+  script:
+    - MIX_ENV=prod mix deps.get
+    - MIX_ENV=test mix deps.get
+    - MIX_ENV=prod mix compile --warnings-as-errors
+    - MIX_ENV=test mix compile --warnings-as-errors
+  artifacts:
+    paths:
+      - _build
+      - deps
+
+lint:
+  <<: *elixir_default
+  stage: format
+  script:
+    - mix format --check-formatted
+
+test:
+  <<: *elixir_default
+  stage: test
+  script:
+    - MIX_ENV=test mix test
